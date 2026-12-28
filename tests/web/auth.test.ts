@@ -56,3 +56,59 @@ test("OAuth callback errors return to Engram without propagating a caller-suppli
   assert.equal(response.headers.get("location"), "/?auth=failed");
   assert.equal(response.headers.get("cache-control"), "no-store");
 });
+
+test("the browser isolation check is disabled unless explicitly configured", async () => {
+  delete process.env.ENGRAM_ISOLATION_FIXTURE;
+  const response = await GET(new NextRequest(`${origin}/auth/isolation`), context("isolation"));
+  assert.equal(response.status, 404);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+});
+
+test("the browser isolation check exercises both data paths and reports a Supabase leak as a failure", async () => {
+  const [workspace, source, symbol, member, nonMember] = [1, 2, 3, 4, 5]
+    .map(id => `00000000-0000-0000-0000-00000000000${id}`);
+  process.env.ENGRAM_ISOLATION_FIXTURE = [workspace, source, symbol, member, nonMember].join(":");
+  process.env.ENGRAM_INSTANCE_ID = "test-instance";
+  process.env.NEXT_PUBLIC_SUPABASE_URL = "https://project.supabase.co";
+  process.env.SUPABASE_PUBLISHABLE_KEY = "test-publishable-key";
+  const originalFetch = globalThis.fetch;
+  try {
+    for (const [id, leaked] of [[member, false], [nonMember, false], [nonMember, true]] as const) {
+      globalThis.fetch = async (input, init) => {
+        const url = new URL(input instanceof Request ? input.url : String(input));
+        assert.equal(new Headers(init?.headers).get("authorization"), "Bearer user-token");
+        switch (url.pathname) {
+          case "/auth/v1/user":
+            return Response.json({ id, identities: [{ provider: "github" }] });
+          case "/rest/v1/workspaces":
+            return Response.json(id === member ? [{ id: workspace }] : []);
+          case "/rest/v1/sources":
+            assert.equal(id, member);
+            return Response.json([{ id: source, active_revision: "synthetic", index_state: "complete", repository_url: "https://example.invalid" }]);
+          case "/rest/v1/symbols":
+            assert.equal(url.searchParams.get("id"), `eq.${symbol}`);
+            return Response.json(id === member || leaked ? [{ id: symbol, source_text: "should not appear" }] : []);
+          default:
+            throw new Error(`Unexpected request: ${url.pathname}`);
+        }
+      };
+      const session = Buffer.from(JSON.stringify({
+        access_token: "user-token", refresh_token: "refresh-token", expires_at: Math.floor(Date.now() / 1000) + 3600,
+      })).toString("base64url");
+      const response = await GET(new NextRequest(`${origin}/auth/isolation`, {
+        headers: { Cookie: `sb-project-auth-token=base64-${session}` },
+      }), context("isolation"));
+      assert.equal(response.status, leaked ? 502 : 200);
+      assert.deepEqual(await response.json(), {
+        status: leaked ? "FAIL" : "PASS",
+        account: id === member ? "member" : "non-member",
+        expected: id === member ? "fixture visible" : "fixture hidden",
+        engram: { passed: true, http_status: id === member ? 200 : 403 },
+        supabase: { passed: !leaked, http_status: 200 },
+      });
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+    delete process.env.ENGRAM_ISOLATION_FIXTURE;
+  }
+});

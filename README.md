@@ -55,6 +55,8 @@ Each API call carries only that scope. The client refuses redirects and verifies
 
 ## Hosted isolation smoke test
 
+To use existing browser sessions without copying tokens, seed a temporary synthetic workspace with one source and symbol, and grant membership only to the designated member. Set `ENGRAM_ISOLATION_FIXTURE` to the five colon-separated UUIDs `workspace_id:source_id:symbol_id:member_user_id:non_member_user_id`. Open `/auth/isolation` in each signed-in browser profile. The endpoint is disabled when the variable is unset, allows only the two designated GitHub-linked accounts, and reports separate results for Engram and the Supabase Data API. Remove the fixture and unset the variable after testing.
+
 With the schema deployed, the Supabase CLI signed in, and two existing test-user sessions from that Supabase project, run this from the repository root in an interactive terminal:
 
 ```powershell
