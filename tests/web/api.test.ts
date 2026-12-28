@@ -18,7 +18,7 @@ test("authenticated API uses active revision and never claims behavior or querie
     calls.push(url);
     assert.equal(new Headers(init?.headers).get("authorization"), "Bearer user-token");
     let data: unknown;
-    if (url.pathname === "/auth/v1/user") data = { id: "00000000-0000-0000-0000-000000000003" };
+    if (url.pathname === "/auth/v1/user") data = { id: "00000000-0000-0000-0000-000000000003", identities: [{ provider: "github" }] };
     else if (url.pathname === "/rest/v1/workspaces") data = [{ id: workspace }];
     else if (url.pathname === "/rest/v1/sources") data = url.searchParams.get("id") === `eq.${source}` ? [{
         id: source, repository: "owner/repo", repository_url: "https://github.com/owner/repo",
@@ -64,6 +64,31 @@ test("authenticated API uses active revision and never claims behavior or querie
     assert.equal(denied.status, 403);
     assert.equal((await denied.json()).status, "NOT_AUTHORIZED");
     assert.equal(calls.filter(call => call.pathname === "/rest/v1/symbols").length, symbolsBefore);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("valid Supabase user without a verified GitHub identity cannot query workspace data", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (input) => {
+    const url = new URL(input instanceof Request ? input.url : String(input));
+    assert.equal(url.pathname, "/auth/v1/user");
+    return Response.json({
+      id: "00000000-0000-0000-0000-000000000003",
+      identities: [{ provider: "google" }],
+      user_metadata: { provider: "github" },
+    });
+  };
+  try {
+    const request = new NextRequest("http://localhost/api/sources", {
+      method: "POST",
+      headers: { Authorization: "Bearer user-token", "Content-Type": "application/json" },
+      body: JSON.stringify({ workspace_id: workspace }),
+    });
+    const response = await POST(request, { params: Promise.resolve({ action: "sources" }) });
+    assert.equal(response.status, 403);
+    assert.equal((await response.json()).reason, "A verified GitHub identity is required.");
   } finally {
     globalThis.fetch = originalFetch;
   }

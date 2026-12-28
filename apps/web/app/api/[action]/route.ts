@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
 import { searchStatus, sourceUrl, validUuid, type SourceState } from "../../../lib/contract";
+import { hasGitHubIdentity } from "../../../lib/github-identity";
 
 export const dynamic = "force-dynamic";
 
@@ -51,6 +52,9 @@ export async function POST(request: NextRequest, context: { params: Promise<{ ac
     return reply({ instance_id: instance, status: "UNAVAILABLE", reason: "Authentication service unavailable." }, 503);
   }
   if (!user.user) return reply({ instance_id: instance, status: "NOT_AUTHORIZED" }, 401);
+  if (!hasGitHubIdentity(user.user)) {
+    return reply({ instance_id: instance, status: "NOT_AUTHORIZED", reason: "A verified GitHub identity is required." }, 403);
+  }
   const { data: workspace, error: workspaceError } = await db.from("workspaces").select("id").eq("id", workspaceId).maybeSingle();
   if (workspaceError) return reply({ instance_id: instance, status: "UNAVAILABLE", reason: "Workspace lookup failed." }, 503);
   if (!workspace) return reply({ instance_id: instance, status: "NOT_AUTHORIZED" }, 403);

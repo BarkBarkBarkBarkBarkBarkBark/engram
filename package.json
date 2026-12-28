@@ -7,7 +7,9 @@
     "test": "tsx --test tests/web/*.test.ts"
   },
   "dependencies": {
+    "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "^2.99.0",
+    "@vercel/functions": "4.0.8",
     "next": "^15.5.12",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
@@ -16,6 +18,7 @@
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "supabase": "^3.8.0",
     "tsx": "^4.20.0",
     "typescript": "^5.0.0"
   }
