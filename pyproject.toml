@@ -16,12 +16,16 @@ dependencies = [
 
 [project.optional-dependencies]
 test = ["pytest>=8,<10", "pytest-asyncio>=0.24,<2"]
+semantic = ["fastembed==0.10.0"]
 
 [project.scripts]
 engram = "engram.cli:app"
 
 [tool.setuptools.packages.find]
 where = ["python"]
+
+[tool.setuptools.package-data]
+engram = ["typescript_symbols.cjs"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

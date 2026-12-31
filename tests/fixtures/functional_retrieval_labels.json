@@ -1,0 +1,28 @@
+{
+  "candidates": [
+    {"id": "p_decode", "language": "python", "source": "import json as codec\n\ndef run(value):\n    return codec.loads(value)\n"},
+    {"id": "t_decode", "language": "typescript", "source": "export const run = (value: string) => JSON.parse(value);"},
+    {"id": "p_encode", "language": "python", "source": "from json import dumps as encode\n\ndef run(value):\n    return encode(value)\n"},
+    {"id": "t_encode", "language": "typescript", "source": "export const run = (value: object) => JSON.stringify(value);"},
+    {"id": "p_read", "language": "python", "source": "def run(path):\n    return path.read_text()\n"},
+    {"id": "t_read", "language": "typescript", "source": "export const run = (key: string) => localStorage.getItem(key);"},
+    {"id": "p_replace", "language": "python", "source": "def run(path, content):\n    path.write_text(content)\n"},
+    {"id": "t_replace", "language": "typescript", "source": "export function run(key: string, value: string) { localStorage.setItem(key, value); }"},
+    {"id": "p_append", "language": "python", "source": "def run(filename, value):\n    with open(filename, 'a', encoding='utf-8') as stream:\n        stream.write(value)\n"},
+    {"id": "p_format", "language": "python", "source": "def run(value):\n    return f'#{value:04x}'\n"},
+    {"id": "t_format", "language": "typescript", "source": "export const run = (value: string) => `#${value}`;"},
+    {"id": "t_constant", "language": "typescript", "source": "export const run = () => `#0000`;"},
+    {"id": "t_custom_parse", "language": "typescript", "source": "export const run = (JSON: {parse(s: string): string}, value: string) => JSON.parse(value);"},
+    {"id": "p_custom_parse", "language": "python", "source": "import json\n\ndef run(json, value):\n    return json.loads(value)\n"},
+    {"id": "p_dynamic_open", "language": "python", "source": "def run(filename, mode):\n    return open(filename, mode)\n"}
+  ],
+  "queries": [
+    {"query": "deserialize JSON", "relevant": ["p_decode", "t_decode"]},
+    {"query": "serialize JSON", "relevant": ["p_encode", "t_encode"]},
+    {"query": "read stored text", "relevant": ["p_read", "t_read"]},
+    {"query": "replace stored text", "relevant": ["p_replace", "t_replace"]},
+    {"query": "open append mode", "relevant": ["p_append"]},
+    {"query": "format text by interpolation", "relevant": ["p_format", "t_format"]},
+    {"query": "encrypt stored text", "relevant": []}
+  ]
+}

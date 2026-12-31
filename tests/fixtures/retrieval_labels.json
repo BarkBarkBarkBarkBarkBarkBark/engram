@@ -1,0 +1,21 @@
+{
+  "description": "Hand-labeled synthetic mechanisms. Relevance comes from the stated behavior, not an algorithm's ranking.",
+  "documents": [
+    {"id": "sender", "name": "send_bytes", "path": "telemetry/sender.py", "description": "Open a TCP client socket and write bytes to a remote address."},
+    {"id": "upload", "name": "deliver", "path": "archives/transport.ts", "description": "Write a payload to a network stream connected to a receiver."},
+    {"id": "decoder", "name": "decode_frame", "path": "telemetry/frames.py", "description": "Parse byte frames read from a TCP stream without opening a socket or sending data."},
+    {"id": "backoff", "name": "schedule_retry", "path": "jobs/retry.ts", "description": "Double the retry delay up to a bounded maximum."},
+    {"id": "delay", "name": "sleep_once", "path": "jobs/wait.py", "description": "Wait once for a fixed delay; it does not calculate retry backoff."}
+  ],
+  "cases": [
+    {"query": "decode_frame", "kind": "identifier", "relevant": ["decoder"], "rationale": "Exact symbol label in the synthetic corpus."},
+    {"query": "jobs/retry.ts", "kind": "identifier", "relevant": ["backoff"], "rationale": "Exact source path."},
+    {"query": "delete_frame", "kind": "identifier", "relevant": [], "rationale": "No such symbol."},
+    {"query": "TCP socket", "kind": "lexical", "relevant": ["sender"], "rationale": "The decoder mentions both terms but does not open a socket."},
+    {"query": "retry delay", "kind": "lexical", "relevant": ["backoff"], "rationale": "Only the scheduler calculates a retry delay; a fixed sleep is a hard negative."},
+    {"query": "encrypt a UDP datagram", "kind": "lexical", "relevant": [], "rationale": "None of the fixtures encrypts datagrams."},
+    {"query": "transmit binary data to a remote process", "kind": "semantic", "relevant": ["sender", "upload"], "rationale": "Both send data remotely despite different project vocabulary."},
+    {"query": "exponential retry timing", "kind": "semantic", "relevant": ["backoff"], "rationale": "Only the delay-doubling fixture implements exponential backoff."},
+    {"query": "receive encrypted multicast traffic", "kind": "semantic", "relevant": [], "rationale": "No fixture receives encrypted multicast traffic."}
+  ]
+}

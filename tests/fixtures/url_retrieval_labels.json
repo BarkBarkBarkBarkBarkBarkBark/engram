@@ -1,0 +1,24 @@
+{
+  "candidates": [
+    ["ticket_rewriter", "export function run(value: string) {\n  const found = value.match(/\\/tickets\\/(\\d+)/);\n  if (!found) return value;\n  return `https://tracker.test/view/${found[1]}`;\n}"],
+    ["archive_rewriter", "export function run(value: string, collection: string) {\n  const found = value.match(/\\/records\\/([a-z]+)/i);\n  const capture = found?.[1];\n  if (!capture) return value;\n  return `https://archive.test/${collection}/show/${capture}`;\n}"],
+    ["plain_builder", "export const run = (collection: string, id: number) => `https://archive.test/${collection}/${id}`;"],
+    ["component_builder", "export function run(document: {filename: string}, folder: string) {\n  const {filename: file} = document;\n  const cleanFolder = folder.replace(/^\\//, '');\n  return `https://archive.test/${cleanFolder}/${encodeURIComponent(file)}`;\n}"],
+    ["match_unused", "export function run(value: string, key: string) {\n  const found = value.match(/(\\d+)/);\n  if (!found) return value;\n  return `https://archive.test/${key}`;\n}"],
+    ["match_only", "export function run(value: string) { const found = value.match(/(\\d+)/); return found?.[1]; }"],
+    ["match_all", "export function run(value: string) { const hits = value.match(/(\\d+)/g); return `https://archive.test/${hits?.[1]}`; }"],
+    ["no_capture_group", "export function run(value: string) { const match = value.match(/[(](?:abc)\\)/); return `https://archive.test/${match?.[1]}`; }"],
+    ["full_match", "export function run(value: string) { const hit = value.match(/(\\d+)/); return `https://archive.test/${hit?.[0]}`; }"],
+    ["overwritten_match", "export function run(value: string, key: string) { let found = value.match(/(\\d+)/); found = [key, key]; return `https://archive.test/${found[1]}`; }"],
+    ["plain_interpolation", "export const run = (key: string) => `Record ${key}`;"],
+    ["regex_non_result", "export function run(value: string) { const hit = value.match(/(\\d+)/); console.log(`https://archive.test/${hit?.[1]}`); return value; }"],
+    ["fixed_url", "export const run = () => `https://archive.test/help`;"],
+    ["supplied_array", "export const run = (parts: string[]) => `https://archive.test/${parts[1]}`;"],
+    ["computed_result", "export const run = (key: string, lookup: (key: string) => string) => `https://archive.test/${lookup(key)}`;"]
+  ],
+  "queries": [
+    {"query": "rewrite URL using regex capture", "relevant": ["ticket_rewriter", "archive_rewriter"]},
+    {"query": "assemble URL from input components", "relevant": ["plain_builder", "component_builder", "match_unused", "supplied_array"]},
+    {"query": "verify URL reachability", "relevant": []}
+  ]
+}

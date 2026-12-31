@@ -1,0 +1,24 @@
+{
+  "candidates": [
+    ["nested", "export function run(value: any, path: string) {\n  const keys = path.split('.');\n  for (const key of keys) value = value[key];\n  return value;\n}"],
+    ["nested_direct", "export function run(value: unknown, path: string) { for (const key of path.split('.')) { value = (value as Record<string, unknown>)[key]; } return value; }"],
+    ["flat_list", "export function run(value: any, path: string) { const result = []; for (const key of path.split('.')) result.push(value[key]); return result; }"],
+    ["wrong_delimiter", "export function run(value: any, path: string) { for (const key of path.split('/')) value = value[key]; return value; }"],
+    ["substitute", "export function run(text: string, values: Record<string, string>) {\n  return text.replace(/\\[\\[(\\w+)\\]\\]/g, (_, key) => {\n    const value = values[key];\n    return value ?? '';\n  });\n}"],
+    ["substitute_direct", "export function run(text: string, values: Record<string, string>) { return text.replace(/<(\\w+)>/g, (_, key) => values[key]); }"],
+    ["fixed_replace", "export function run(text: string) { return text.replace(/(\\w+)/g, () => 'fixed'); }"],
+    ["offset_lookup", "export function run(text: string, values: string[]) { return text.replace(/\\w+/g, (_, offset) => values[offset]); }"],
+    ["unused_lookup", "export function run(text: string, values: Record<string, string>) { return text.replace(/<(\\w+)>/g, (_, key) => { const val = values[key]; return 'fixed'; }); }"],
+    ["collision", "export function run(grid: number[][], width: number, height: number) {\n  for (let row = 0; row < height; row++) {\n    const col = pick(row);\n    if (col < 0 || row < 0 || col >= width || row >= height) return false;\n    if (grid[row][col]) return false;\n  }\n  return true;\n}"],
+    ["collision_guard", "export function run(grid: number[][], width: number, height: number) { for (let row = 0; row < height; row++) { const col = pick(row); if (col >= width || row >= height) return false; if (row >= 0 && grid[row][col]) return false; } return true; }"],
+    ["bounds_only", "export function run(grid: number[][], width: number, height: number) { for (let row = 0; row < height; row++) { const col = pick(row); if (col >= width || row >= height) return false; } return true; }"],
+    ["other_index", "export function run(grid: number[][], width: number, height: number) { for (let row = 0; row < height; row++) { const col = pick(row); if (col >= width || row >= height) return false; if (grid[row][width]) return false; } return true; }"],
+    ["nested_guard", "export function run(grid: number[][], width: number, height: number) { for (let row = 0; row < height; row++) { const col = pick(row); if (col >= width || row >= height) return false; check(() => { if (grid[row][col]) return false; return true; }); } return true; }"]
+  ],
+  "queries": [
+    {"query": "follow dotted key nested lookup", "relevant": ["nested", "nested_direct"]},
+    {"query": "replace placeholder capture lookup", "relevant": ["substitute", "substitute_direct"]},
+    {"query": "grid bounds occupied cell", "relevant": ["collision", "collision_guard"]},
+    {"query": "resize grid and move occupied cells", "relevant": []}
+  ]
+}
